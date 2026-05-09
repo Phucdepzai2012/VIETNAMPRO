@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚔️ Vietnam Battle Game</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', sans-serif; background: #0a0a1a; color: #fff; min-height: 100vh; overflow-x: hidden; }
+#loadingScreen { position: fixed; inset: 0; background: #0a0a1a; display: flex; align-items: center; justify-content: center; z-index: 200; flex-direction: column; gap: 16px; }
+.spinner { width: 40px; height: 40px; border: 3px solid rgba(99,102,241,0.3); border-top-color: #6366f1; border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to{transform:rotate(360deg)} }
+#loginScreen { position: fixed; inset: 0; background: linear-gradient(135deg, #0a0a1a 0%, #1a0a2e 50%, #0a1a0a 100%); display: flex; align-items: center; justify-content: center; z-index: 100; }
+.login-box { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 24px; padding: 48px 40px; text-align: center; backdrop-filter: blur(20px); max-width: 420px; width: 90%; box-shadow: 0 0 60px rgba(99,102,241,0.3); }
+.login-box .game-logo { font-size: 56px; margin-bottom: 8px; }
+.login-box h1 { font-size: 28px; font-weight: 800; background: linear-gradient(90deg, #6366f1, #ec4899, #f59e0b); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 8px; }
+.login-box p { color: #94a3b8; margin-bottom: 32px; font-size: 14px; }
+.btn-google { display: flex; align-items: center; justify-content: center; gap: 12px; background: #fff; color: #1a1a2e; border: none; border-radius: 12px; padding: 14px 28px; width: 100%; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+.btn-google:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(255,255,255,0.2); }
+.btn-google img { width: 22px; }
+.header { background: rgba(0,0,0,0.6); border-bottom: 1px solid rgba(255,255,255,0.08); padding: 12px 20px; display: flex; align-items: center; gap: 12px; backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 50; }
+.header .logo { font-size: 24px; font-weight: 900; background: linear-gradient(90deg, #6366f1, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.header .spacer { flex: 1; }
+.user-info { display: flex; align-items: center; gap: 10px; }
+.user-info img { width: 36px; height: 36px; border-radius: 50%; border: 2px solid #6366f1; }
+.user-info span { font-size: 14px; color: #cbd5e1; }
+.badge-admin { background: linear-gradient(90deg, #f59e0b, #ef4444); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; }
+.btn-logout { background: rgba(239,68,68,0.2); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5; padding: 6px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; transition: all 0.2s; }
+.btn-logout:hover { background: rgba(239,68,68,0.4); }
+.tabs { display: flex; gap: 4px; padding: 12px 20px; background: rgba(0,0,0,0.3); border-bottom: 1px solid rgba(255,255,255,0.05); }
+.tab { padding: 8px 18px; border-radius: 8px; border: none; background: transparent; color: #64748b; cursor: pointer; font-size: 14px; font-weight: 600; transition: all 0.2s; }
+.tab.active { background: rgba(99,102,241,0.2); color: #818cf8; }
+.tab:hover:not(.active) { color: #94a3b8; }
+.content { padding: 20px; max-width: 1200px; margin: 0 auto; }
+.panel { display: none; }
+.panel.active { display: block; }
+.arena-container { background: linear-gradient(180deg, #1e1b4b 0%, #312e81 40%, #1e3a1e 70%, #14532d 100%); border-radius: 16px; border: 2px solid rgba(99,102,241,0.3); position: relative; overflow: hidden; height: 400px; margin-bottom: 20px; }
+.arena-sky { position: absolute; top: 0; left: 0; right: 0; height: 45%; background: linear-gradient(180deg, #0f0c29, #302b63, #24243e); }
+.arena-ground { position: absolute; bottom: 0; left: 0; right: 0; height: 35%; background: linear-gradient(180deg, #1a3a1a, #14532d, #166534); }
+.arena-midground { position: absolute; bottom: 35%; left: 0; right: 0; height: 20%; background: linear-gradient(180deg, transparent, rgba(30,58,30,0.5)); }
+.moon { position: absolute; top: 20px; right: 60px; width: 60px; height: 60px; border-radius: 50%; background: radial-gradient(circle, #fef9c3, #fde68a); box-shadow: 0 0 30px #fde68a; }
+.stars { position: absolute; top: 0; left: 0; right: 0; height: 45%; }
+.star { position: absolute; background: #fff; border-radius: 50%; animation: twinkle 2s infinite; }
+@keyframes twinkle { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.tree { position: absolute; bottom: 35%; display: flex; flex-direction: column; align-items: center; }
+.tree-top { width: 0; height: 0; border-left: 20px solid transparent; border-right: 20px solid transparent; border-bottom: 50px solid #166534; }
+.tree-trunk { width: 10px; height: 20px; background: #92400e; }
+.fighter { position: absolute; bottom: 35%; display: flex; flex-direction: column; align-items: center; z-index: 10; }
+.fighter-name-tag { background: rgba(0,0,0,0.7); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; margin-bottom: 4px; white-space: nowrap; }
+.fighter-sprite { width: 60px; height: 80px; position: relative; display: flex; align-items: flex-end; justify-content: center; }
+.sprite-body { position: absolute; bottom: 0; display: flex; flex-direction: column; align-items: center; }
+.sprite-head { width: 28px; height: 28px; border-radius: 50%; position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+.sprite-torso { width: 22px; height: 28px; border-radius: 4px; }
+.sprite-legs { display: flex; gap: 4px; }
+.sprite-leg { width: 9px; height: 22px; border-radius: 3px; }
+@keyframes idle { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+@keyframes attack { 0%{transform:scaleX(1)} 30%{transform:scaleX(1.3) translateX(10px)} 60%{transform:scaleX(0.9)} 100%{transform:scaleX(1)} }
+@keyframes hurt { 0%{filter:brightness(1)} 50%{filter:brightness(3) hue-rotate(180deg)} 100%{filter:brightness(1)} }
+@keyframes die { 0%{transform:rotate(0) translateY(0);opacity:1} 100%{transform:rotate(90deg) translateY(20px);opacity:0} }
+@keyframes poisoned { 0%,100%{filter:hue-rotate(0deg) brightness(1)} 50%{filter:hue-rotate(120deg) brightness(0.8)} }
+@keyframes float-dmg { 0%{transform:translateY(0);opacity:1} 100%{transform:translateY(-60px);opacity:0} }
+.anim-idle { animation: idle 1.5s ease-in-out infinite; }
+.anim-attack { animation: attack 0.4s ease-out; }
+.anim-hurt { animation: hurt 0.3s ease-out; }
+.anim-die { animation: die 0.8s ease-in forwards; }
+.anim-poisoned { animation: poisoned 0.5s ease-in-out infinite; }
+.hp-bars { display: flex; gap: 16px; margin-bottom: 16px; }
+.hp-card { flex: 1; background: rgba(0,0,0,0.4); border-radius: 12px; padding: 12px; border: 1px solid rgba(255,255,255,0.08); }
+.hp-card .name { font-size: 13px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+.hp-bar-bg { background: rgba(255,255,255,0.1); border-radius: 4px; height: 12px; }
+.hp-bar-fill { height: 100%; border-radius: 4px; transition: width 0.4s ease; background: linear-gradient(90deg, #22c55e, #86efac); }
+.hp-bar-fill.low { background: linear-gradient(90deg, #ef4444, #fca5a5); }
+.hp-bar-fill.mid { background: linear-gradient(90deg, #f59e0b, #fde68a); }
+.hp-text { font-size: 11px; color: #94a3b8; margin-top: 4px; }
+.status-icons { display: flex; gap: 4px; margin-top: 4px; font-size: 12px; }
+.battle-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.fighter-panel { background: rgba(0,0,0,0.4); border-radius: 12px; padding: 14px; border: 1px solid rgba(255,255,255,0.08); }
+.fighter-panel h3 { font-size: 13px; color: #94a3b8; margin-bottom: 10px; }
+.skill-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.skill-btn { background: rgba(99,102,241,0.2); border: 1px solid rgba(99,102,241,0.4); color: #a5b4fc; border-radius: 8px; padding: 7px 12px; font-size: 12px; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+.skill-btn:hover:not(:disabled) { background: rgba(99,102,241,0.4); transform: translateY(-1px); }
+.skill-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.skill-btn.cooldown { background: rgba(100,100,100,0.2); border-color: rgba(100,100,100,0.4); color: #64748b; }
+.battle-log { background: rgba(0,0,0,0.4); border-radius: 12px; padding: 12px; border: 1px solid rgba(255,255,255,0.08); height: 120px; overflow-y: auto; font-size: 12px; line-height: 1.8; }
+.battle-log::-webkit-scrollbar { width: 4px; }
+.battle-log::-webkit-scrollbar-thumb { background: #374151; border-radius: 2px; }
+.log-entry { padding: 2px 0; }
+.log-entry.p1 { color: #818cf8; }
+.log-entry.p2 { color: #f87171; }
+.log-entry.system { color: #fbbf24; }
+.log-entry.poison { color: #a3e635; }
+.dmg-float { position: absolute; font-size: 20px; font-weight: 900; pointer-events: none; animation: float-dmg 1s ease-out forwards; z-index: 20; text-shadow: 0 2px 4px rgba(0,0,0,0.8); }
+.admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+.admin-card { background: rgba(0,0,0,0.4); border-radius: 16px; padding: 20px; border: 1px solid rgba(255,255,255,0.08); }
+.admin-card h2 { font-size: 16px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+.form-group { margin-bottom: 12px; }
+.form-group label { font-size: 12px; color: #94a3b8; display: block; margin-bottom: 4px; }
+.form-group input, .form-group select, .form-group textarea { width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 8px 12px; color: #fff; font-size: 13px; outline: none; transition: border 0.2s; }
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: rgba(99,102,241,0.5); }
+.form-group select option { background: #1e1b4b; }
+.form-group textarea { resize: vertical; min-height: 70px; }
+.btn-primary { background: linear-gradient(90deg, #6366f1, #8b5cf6); border: none; color: #fff; padding: 10px 20px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; width: 100%; }
+.btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+.btn-danger { background: linear-gradient(90deg, #ef4444, #dc2626); border: none; color: #fff; padding: 6px 14px; border-radius: 8px; font-size: 12px; cursor: pointer; }
+.char-list { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; }
+.char-item { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.04); border-radius: 10px; padding: 10px 12px; border: 1px solid rgba(255,255,255,0.06); }
+.char-item-avatar { width: 36px; height: 36px; background: rgba(99,102,241,0.3); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+.char-item-info { flex: 1; }
+.char-item-info .char-name { font-size: 13px; font-weight: 700; }
+.char-item-info .char-meta { font-size: 11px; color: #64748b; }
+.skill-editor-list { display: flex; flex-direction: column; gap: 6px; }
+.skill-editor-item { background: rgba(255,255,255,0.04); border-radius: 8px; padding: 8px 10px; border: 1px solid rgba(255,255,255,0.06); display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.color-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.color-swatch { width: 28px; height: 28px; border-radius: 6px; cursor: pointer; border: 2px solid transparent; transition: border 0.2s; }
+.color-swatch.selected { border-color: #fff; }
+.map-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.map-card { border-radius: 10px; padding: 12px; cursor: pointer; border: 2px solid transparent; text-align: center; font-size: 11px; transition: all 0.2s; }
+.map-card:hover, .map-card.selected { border-color: #6366f1; }
+.map-card .map-icon { font-size: 28px; margin-bottom: 4px; }
+#charSelectScreen { position: fixed; inset: 0; background: rgba(0,0,0,0.97); display: none; align-items: center; justify-content: center; z-index: 80; flex-direction: column; gap: 20px; overflow-y: auto; padding: 20px; }
+#charSelectScreen h2 { font-size: 24px; font-weight: 900; background: linear-gradient(90deg, #6366f1, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.char-select-grid { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; max-width: 400px; }
+.char-select-card { background: rgba(255,255,255,0.05); border: 2px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 16px 20px; cursor: pointer; text-align: center; min-width: 120px; transition: all 0.2s; }
+.char-select-card:hover { border-color: #6366f1; background: rgba(99,102,241,0.15); transform: translateY(-4px); }
+.char-select-card.chosen { border-color: #ec4899; background: rgba(236,72,153,0.15); }
+.char-select-card .card-emoji { font-size: 40px; margin-bottom: 8px; }
+.char-select-card .card-name { font-size: 13px; font-weight: 700; }
+.char-select-card .card-desc { font-size: 10px; color: #64748b; margin-top: 4px; }
+.vs-text { font-size: 36px; font-weight: 900; background: linear-gradient(90deg, #ef4444, #f59e0b); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.btn-start-battle { background: linear-gradient(90deg, #6366f1, #ec4899); border: none; color: #fff; padding: 14px 40px; border-radius: 12px; font-size: 18px; font-weight: 700; cursor: pointer; transition: all 0.2s; display: none; }
+.btn-start-battle:hover { transform: scale(1.05); box-shadow: 0 0 30px rgba(99,102,241,0.5); }
+.toast { position: fixed; bottom: 20px; right: 20px; background: rgba(0,0,0,0.8); border: 1px solid rgba(99,102,241,0.5); border-radius: 12px; padding: 12px 20px; font-size: 13px; z-index: 200; animation: float-dmg 3s ease-out forwards; backdrop-filter: blur(10px); }
+#resultOverlay { position: absolute; inset: 0; background: rgba(0,0,0,0.85); display: none; align-items: center; justify-content: center; z-index: 30; flex-direction: column; gap: 12px; border-radius: 16px; }
+#resultOverlay .result-title { font-size: 32px; font-weight: 900; background: linear-gradient(90deg, #f59e0b, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.btn-rematch { background: linear-gradient(90deg, #6366f1, #ec4899); border: none; color: #fff; padding: 12px 32px; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; }
+@media(max-width:600px) { .battle-controls{grid-template-columns:1fr} .hp-bars{flex-direction:column} .admin-grid{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+
+<div id="loadingScreen">
+  <div class="spinner"></div>
+  <div style="color:#64748b;font-size:14px">Đang kết nối Firebase...</div>
+</div>
+
+<div id="loginScreen" style="display:none">
+  <div class="login-box">
+    <div class="game-logo">⚔️</div>
+    <h1>Vietnam Battle</h1>
+    <p>Game chiến đấu nhân vật — Đăng nhập để bắt đầu</p>
+    <button class="btn-google" id="btnGoogleLogin">
+      <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="G">
+      Đăng nhập bằng Google
+    </button>
+  </div>
+</div>
+
+<div id="charSelectScreen">
+  <h2>⚔️ Chọn Nhân Vật</h2>
+  <div style="display:flex;align-items:flex-start;gap:24px;flex-wrap:wrap;justify-content:center">
+    <div>
+      <div style="text-align:center;font-size:12px;color:#94a3b8;margin-bottom:8px">👤 Người chơi 1</div>
+      <div class="char-select-grid" id="p1CharGrid"></div>
+    </div>
+    <div class="vs-text" style="margin-top:40px">VS</div>
+    <div>
+      <div style="text-align:center;font-size:12px;color:#94a3b8;margin-bottom:8px">🤖 Người chơi 2</div>
+      <div class="char-select-grid" id="p2CharGrid"></div>
+    </div>
+  </div>
+  <button class="btn-start-battle" id="btnStartBattle" onclick="startBattle()">🥊 Bắt Đầu Chiến!</button>
+</div>
+
+<div id="gameScreen" style="display:none">
+  <div class="header">
+    <span class="logo">⚔️ VN Battle</span>
+    <div class="spacer"></div>
+    <div class="user-info">
+      <img id="userAvatar" src="" alt="">
+      <span id="userName"></span>
+      <span class="badge-admin" id="adminBadge" style="display:none">👑 ADMIN</span>
+    </div>
+    <button class="btn-logout" onclick="logout()">Đăng xuất</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('battle',event)">⚔️ Chiến Đấu</button>
+    <button class="tab" onclick="switchTab('chars',event)">👥 Nhân Vật</button>
+    <button class="tab admin-only" onclick="switchTab('admin',event)" style="display:none">🛠️ Admin</button>
+  </div>
+
+  <div class="content">
+    <div class="panel active" id="panel-battle">
+      <div class="hp-bars">
+        <div class="hp-card">
+          <div class="name" id="p1Name" style="color:#818cf8">⚔️ P1</div>
+          <div class="hp-bar-bg"><div class="hp-bar-fill" id="p1HpBar" style="width:100%"></div></div>
+          <div style="display:flex;justify-content:space-between">
+            <div class="hp-text" id="p1HpText">-- / --</div>
+            <div class="status-icons" id="p1Status"></div>
+          </div>
+        </div>
+        <div class="hp-card">
+          <div class="name" id="p2Name" style="color:#f87171">🛡️ P2</div>
+          <div class="hp-bar-bg"><div class="hp-bar-fill" id="p2HpBar" style="width:100%"></div></div>
+          <div style="display:flex;justify-content:space-between">
+            <div class="hp-text" id="p2HpText">-- / --</div>
+            <div class="status-icons" id="p2Status"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="arena-container" id="arena">
+        <div class="arena-sky"></div>
+        <div class="arena-ground"></div>
+        <div class="arena-midground"></div>
+        <div class="moon"></div>
+        <div class="stars" id="arenaStars"></div>
+        <div class="tree" style="left:8%"><div class="tree-top"></div><div class="tree-trunk"></div></div>
+        <div class="tree" style="left:22%"><div class="tree-top" style="border-bottom-width:70px;border-left-width:28px;border-right-width:28px"></div><div class="tree-trunk" style="height:25px"></div></div>
+        <div class="tree" style="right:10%"><div class="tree-top"></div><div class="tree-trunk"></div></div>
+        <div class="tree" style="right:26%"><div class="tree-top" style="border-bottom-width:60px;border-left-width:22px;border-right-width:22px;border-bottom-color:#14532d"></div><div class="tree-trunk"></div></div>
+        <div class="fighter anim-idle" id="fighter1" style="left:15%">
+          <div class="fighter-name-tag" id="f1Tag" style="color:#818cf8">⚔️ P1</div>
+          <div class="fighter-sprite" id="sprite1"></div>
+        </div>
+        <div class="fighter anim-idle" id="fighter2" style="right:15%">
+          <div class="fighter-name-tag" id="f2Tag" style="color:#f87171">🛡️ P2</div>
+          <div class="fighter-sprite" id="sprite2"></div>
+        </div>
+        <div id="resultOverlay">
+          <div style="font-size:48px" id="resultEmoji">🏆</div>
+          <div class="result-title" id="resultTitle">Chiến thắng!</div>
+          <div style="color:#94a3b8;font-size:14px" id="resultSub"></div>
+          <button class="btn-rematch" onclick="showCharSelect()">🔄 Chơi Lại</button>
+        </div>
+      </div>
+
+      <div class="battle-controls">
+        <div class="fighter-panel">
+          <h3 id="p1SkillTitle">⚔️ Kỹ năng P1</h3>
+          <div class="skill-grid" id="p1Skills"></div>
+        </div>
+        <div class="fighter-panel">
+          <h3 id="p2SkillTitle">🛡️ Kỹ năng P2</h3>
+          <div class="skill-grid" id="p2Skills"></div>
+        </div>
+      </div>
+
+      <div class="battle-log" id="battleLog">
+        <div class="log-entry system">⚔️ Nhấn "Chọn Nhân Vật" để bắt đầu trận đấu!</div>
+      </div>
+
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn-primary" onclick="showCharSelect()" style="max-width:200px">🎮 Chọn Nhân Vật</button>
+        <button class="btn-primary" onclick="resetBattle()" style="max-width:200px;background:linear-gradient(90deg,#f59e0b,#ef4444)">🔄 Reset</button>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-chars">
+      <h2 style="margin-bottom:16px;font-size:20px">👥 Danh Sách Nhân Vật</h2>
+      <div id="charListView" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px"></div>
+    </div>
+
+    <div class="panel" id="panel-admin">
+      <div class="admin-grid">
+        <div class="admin-card">
+          <h2>🧙 Tạo Nhân Vật Mới</h2>
+          <div class="form-group"><label>Tên nhân vật</label><input type="text" id="charName" placeholder="VD: Rồng Lửa"></div>
+          <div class="form-group"><label>Emoji đại diện</label><input type="text" id="charEmoji" placeholder="🐉" maxlength="2"></div>
+          <div class="form-group"><label>Màu nhân vật</label><div class="color-row" id="colorPicker"></div></div>
+          <div class="form-group"><label>HP tối đa</label><input type="number" id="charHp" value="100" min="50" max="500"></div>
+          <div class="form-group"><label>Tốc độ (1-10): <span id="speedVal">5</span></label><input type="range" id="charSpeed" min="1" max="10" value="5" oninput="document.getElementById('speedVal').textContent=this.value" style="padding:0"></div>
+          <div class="form-group"><label>Animation</label><select id="charAnim"><option value="idle">Đứng yên</option><option value="bounce">Nảy nhẹ</option></select></div>
+          <div class="form-group"><label>Mô tả</label><textarea id="charDesc" placeholder="Nhân vật mạnh về..."></textarea></div>
+          <button class="btn-primary" onclick="createCharacter()">✅ Tạo Nhân Vật</button>
+        </div>
+
+        <div class="admin-card">
+          <h2>⚡ Chỉnh Chiêu Thức</h2>
+          <div class="form-group"><label>Chọn nhân vật</label><select id="skillCharSelect" onchange="loadCharSkills()"><option value="">-- Chọn nhân vật --</option></select></div>
+          <div class="form-group"><label>Tên chiêu</label><input type="text" id="skillName" placeholder="VD: Đấm Sấm Sét"></div>
+          <div class="form-group"><label>Emoji chiêu</label><input type="text" id="skillEmoji" placeholder="⚡" maxlength="2"></div>
+          <div class="form-group"><label>Loại chiêu</label><select id="skillType">
+            <option value="dmg">💥 Gây sát thương</option>
+            <option value="poison">☠️ Gây độc</option>
+            <option value="heal">💚 Hồi máu</option>
+            <option value="stun">💫 Choáng đối thủ</option>
+            <option value="buff">⬆️ Tăng sức mạnh</option>
+            <option value="multi">🌊 Đa đòn (3 cú)</option>
+          </select></div>
+          <div class="form-group"><label>Sức mạnh (dmg/heal)</label><input type="number" id="skillPower" value="20" min="1" max="200"></div>
+          <div class="form-group"><label>Cooldown (giây)</label><input type="number" id="skillCd" value="3" min="0" max="30"></div>
+          <button class="btn-primary" onclick="addSkill()">➕ Thêm Chiêu</button>
+          <div style="margin-top:14px">
+            <div style="font-size:12px;color:#94a3b8;margin-bottom:8px">Chiêu thức hiện có:</div>
+            <div class="skill-editor-list" id="skillEditorList"></div>
+          </div>
+        </div>
+
+        <div class="admin-card">
+          <h2>🗺️ Chọn Map Chiến Trường</h2>
+          <div class="map-grid" id="mapGrid"></div>
+          <button class="btn-primary" style="margin-top:14px" onclick="saveMapSetting()">💾 Lưu Map</button>
+        </div>
+
+        <div class="admin-card">
+          <h2>📋 Quản Lý Nhân Vật</h2>
+          <div class="char-list" id="adminCharList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getDatabase, ref, set, get, remove, onValue } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCDQsJ_NrGK5ouRLS7vFr55OBZQ0nKhHSk",
+  authDomain: "vietnam-life-game.firebaseapp.com",
+  databaseURL: "https://vietnam-life-game-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "vietnam-life-game",
+  storageBucket: "vietnam-life-game.firebasestorage.app",
+  messagingSenderId: "134954120781",
+  appId: "1:134954120781:web:d7f762adb80bfce3140e04"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+const ADMIN_EMAIL = "nguyenphuc10092012@gmail.com";
+
+let currentUser = null, isAdmin = false;
+let characters = {};
+let selectedMap = "forest";
+let p1Selected = null, p2Selected = null;
+let battleState = null;
+let poisonIntervals = {};
+let cooldowns = {};
+let battleActive = false;
+
+const DEFAULT_CHARS = {
+  warrior: { name:"Chiến Binh", emoji:"⚔️", color:"#6366f1", hp:150, speed:5, anim:"idle", desc:"Mạnh cận chiến, phòng thủ tốt", skills:[
+    {name:"Đấm Mạnh",emoji:"👊",type:"dmg",power:25,cd:2},
+    {name:"Phòng Thủ",emoji:"🛡️",type:"buff",power:20,cd:8},
+    {name:"Đa Đòn",emoji:"💥",type:"multi",power:12,cd:6}
+  ]},
+  mage: { name:"Pháp Sư", emoji:"🧙", color:"#8b5cf6", hp:100, speed:4, anim:"idle", desc:"Ma pháp cao, gây độc kẻ thù", skills:[
+    {name:"Cầu Lửa",emoji:"🔥",type:"dmg",power:35,cd:3},
+    {name:"Thuốc Độc",emoji:"☠️",type:"poison",power:8,cd:10},
+    {name:"Sét Đánh",emoji:"⚡",type:"dmg",power:45,cd:8}
+  ]},
+  ninja: { name:"Ninja", emoji:"🥷", color:"#64748b", hp:110, speed:9, anim:"idle", desc:"Tốc độ cao, đòn nhanh chính xác", skills:[
+    {name:"Phi Tiêu",emoji:"🌟",type:"dmg",power:18,cd:1},
+    {name:"Choáng",emoji:"💫",type:"stun",power:0,cd:12},
+    {name:"Phản Công",emoji:"🌀",type:"dmg",power:50,cd:15}
+  ]},
+  healer: { name:"Thầy Thuốc", emoji:"🏥", color:"#22c55e", hp:120, speed:3, anim:"idle", desc:"Hồi máu và độc dược", skills:[
+    {name:"Tự Chữa",emoji:"💚",type:"heal",power:30,cd:5},
+    {name:"Đánh Nhẹ",emoji:"🌿",type:"dmg",power:15,cd:2},
+    {name:"Độc Dược",emoji:"🧪",type:"poison",power:12,cd:8}
+  ]},
+  dragon: { name:"Rồng Lửa", emoji:"🐉", color:"#ef4444", hp:200, speed:3, anim:"idle", desc:"HP cao, sát thương khổng lồ", skills:[
+    {name:"Phun Lửa",emoji:"🔥",type:"dmg",power:60,cd:5},
+    {name:"Cắn Độc",emoji:"☠️",type:"poison",power:15,cd:12},
+    {name:"Đập Đuôi",emoji:"💥",type:"multi",power:20,cd:8}
+  ]}
+};
+
+const MAPS = [
+  {id:"forest",name:"Rừng Đêm",emoji:"🌲",sky:"linear-gradient(180deg,#0f0c29,#1a2a1a)",ground:"#14532d"},
+  {id:"volcano",name:"Núi Lửa",emoji:"🌋",sky:"linear-gradient(180deg,#1a0000,#4a1000)",ground:"#7f1d1d"},
+  {id:"ocean",name:"Đại Dương",emoji:"🌊",sky:"linear-gradient(180deg,#0c1445,#1e3a5f)",ground:"#1e40af"},
+  {id:"sky",name:"Bầu Trời",emoji:"☁️",sky:"linear-gradient(180deg,#93c5fd,#bfdbfe)",ground:"#e0f2fe"},
+  {id:"desert",name:"Sa Mạc",emoji:"🏜️",sky:"linear-gradient(180deg,#78350f,#b45309)",ground:"#d97706"},
+  {id:"ice",name:"Băng Tuyết",emoji:"❄️",sky:"linear-gradient(180deg,#1e3a5f,#3b82f6)",ground:"#bfdbfe"}
+];
+const COLORS = ["#6366f1","#8b5cf6","#ec4899","#ef4444","#f59e0b","#22c55e","#06b6d4","#64748b","#f97316","#a855f7"];
+
+function generateStars() {
+  const c = document.getElementById("arenaStars");
+  for (let i=0;i<25;i++) {
+    const s = document.createElement("div"); s.className="star";
+    const sz=Math.random()*3+1;
+    s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${Math.random()*2}s;animation-duration:${1+Math.random()}s`;
+    c.appendChild(s);
+  }
+}
+
+function renderColorPicker() {
+  const el=document.getElementById("colorPicker"); if(!el)return;
+  el.innerHTML=COLORS.map((c,i)=>`<div class="color-swatch${i===0?' selected':''}" style="background:${c}" data-color="${c}" onclick="selectColor('${c}',this)"></div>`).join("");
+}
+window.selectColor=(c,el)=>{document.querySelectorAll(".color-swatch").forEach(e=>e.classList.remove("selected"));el.classList.add("selected");};
+
+function renderMaps() {
+  const el=document.getElementById("mapGrid"); if(!el)return;
+  el.innerHTML=MAPS.map(m=>`<div class="map-card${m.id===selectedMap?' selected':''}" style="background:${m.sky}" onclick="selectMap('${m.id}',this)"><div class="map-icon">${m.emoji}</div><div>${m.name}</div></div>`).join("");
+}
+window.selectMap=(id,el)=>{selectedMap=id;document.querySelectorAll(".map-card").forEach(e=>e.classList.remove("selected"));el.classList.add("selected");};
+
+function applyMap(){
+  const m=MAPS.find(x=>x.id===selectedMap)||MAPS[0];
+  document.querySelector(".arena-sky").style.background=m.sky;
+  document.querySelector(".arena-ground").style.background=m.ground;
+}
+
+async function loadCharacters(){
+  const snap=await get(ref(db,"characters"));
+  if(snap.exists()){characters=snap.val();}
+  else{characters={...DEFAULT_CHARS};await set(ref(db,"characters"),characters);}
+  renderCharList();renderAdminCharList();updateSkillCharSelect();
+}
+async function loadMapSetting(){
+  const snap=await get(ref(db,"settings/map"));
+  if(snap.exists()){selectedMap=snap.val();renderMaps();applyMap();}
+}
+
+document.getElementById("btnGoogleLogin").onclick=async()=>{
+  try{await signInWithPopup(auth,new GoogleAuthProvider());}catch(e){showToast("❌ Lỗi: "+e.message);}
+};
+window.logout=()=>signOut(auth);
+
+onAuthStateChanged(auth,async(user)=>{
+  document.getElementById("loadingScreen").style.display="none";
+  if(user){
+    currentUser=user; isAdmin=user.email===ADMIN_EMAIL;
+    document.getElementById("loginScreen").style.display="none";
+    document.getElementById("gameScreen").style.display="block";
+    document.getElementById("userAvatar").src=user.photoURL||"";
+    document.getElementById("userName").textContent=user.displayName||user.email;
+    if(isAdmin){document.getElementById("adminBadge").style.display="inline";document.querySelectorAll(".admin-only").forEach(e=>e.style.display="inline-block");}
+    await loadCharacters(); await loadMapSetting();
+    generateStars(); renderColorPicker(); renderMaps();
+    showCharSelect();
+  } else {
+    document.getElementById("loginScreen").style.display="flex";
+    document.getElementById("gameScreen").style.display="none";
+  }
+});
+
+window.switchTab=(tab,event)=>{
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+  event.target.classList.add("active");
+  document.getElementById("panel-"+tab).classList.add("active");
+};
+
+function buildSprite(char,side){
+  const color=char.color||"#6366f1";
+  const flip=side==="p2"?"transform:scaleX(-1)":"";
+  return `<div class="sprite-body" style="${flip}">
+    <div class="sprite-head" style="background:${color};box-shadow:0 0 10px ${color}66">${char.emoji||"👤"}</div>
+    <div class="sprite-torso" style="background:${color};opacity:0.85"></div>
+    <div class="sprite-legs"><div class="sprite-leg" style="background:${color};opacity:0.7"></div><div class="sprite-leg" style="background:${color};opacity:0.7"></div></div>
+  </div>`;
+}
+
+function renderCharList(){
+  const el=document.getElementById("charListView"); if(!el)return;
+  el.innerHTML=Object.entries(characters).map(([id,c])=>`
+    <div style="background:rgba(255,255,255,0.04);border-radius:14px;padding:16px;border:1px solid rgba(255,255,255,0.06);text-align:center">
+      <div style="font-size:40px;margin-bottom:8px">${c.emoji||"👤"}</div>
+      <div style="font-weight:700;color:${c.color||'#fff'}">${c.name}</div>
+      <div style="font-size:11px;color:#64748b;margin-top:4px">${c.desc||''}</div>
+      <div style="display:flex;gap:4px;justify-content:center;margin-top:8px;flex-wrap:wrap">
+        ${(c.skills||[]).map(s=>`<span style="background:rgba(99,102,241,0.2);padding:2px 6px;border-radius:4px;font-size:10px">${s.emoji} ${s.name}</span>`).join("")}
+      </div>
+      <div style="font-size:11px;color:#94a3b8;margin-top:8px">❤️ ${c.hp} HP · ⚡ Tốc độ ${c.speed}</div>
+    </div>`).join("");
+}
+
+function renderAdminCharList(){
+  const el=document.getElementById("adminCharList"); if(!el)return;
+  el.innerHTML=Object.entries(characters).map(([id,c])=>`
+    <div class="char-item">
+      <div class="char-item-avatar">${c.emoji||"👤"}</div>
+      <div class="char-item-info">
+        <div class="char-name" style="color:${c.color||'#fff'}">${c.name}</div>
+        <div class="char-meta">HP: ${c.hp} · Speed: ${c.speed} · ${(c.skills||[]).length} chiêu</div>
+      </div>
+      <button class="btn-danger" onclick="deleteChar('${id}')">🗑️</button>
+    </div>`).join("");
+}
+
+function updateSkillCharSelect(){
+  const el=document.getElementById("skillCharSelect"); if(!el)return;
+  const cur=el.value;
+  el.innerHTML=`<option value="">-- Chọn nhân vật --</option>`+Object.entries(characters).map(([id,c])=>`<option value="${id}"${id===cur?' selected':''}>${c.emoji} ${c.name}</option>`).join("");
+}
+
+window.showCharSelect=()=>{
+  const sc=document.getElementById("charSelectScreen");
+  sc.style.display="flex"; p1Selected=null; p2Selected=null;
+  document.getElementById("btnStartBattle").style.display="none";
+  const chars=Object.entries(characters);
+  ["p1","p2"].forEach(p=>{
+    document.getElementById(`${p}CharGrid`).innerHTML=chars.map(([id,c])=>`
+      <div class="char-select-card" id="${p}-card-${id}" onclick="selectChar('${p}','${id}')">
+        <div class="card-emoji">${c.emoji||"👤"}</div>
+        <div class="card-name" style="color:${c.color||'#fff'}">${c.name}</div>
+        <div class="card-desc">${c.desc||''}</div>
+      </div>`).join("");
+  });
+};
+
+window.selectChar=(player,charId)=>{
+  if(player==="p1"){p1Selected=charId;document.querySelectorAll('[id^="p1-card-"]').forEach(e=>e.classList.remove("chosen"));document.getElementById(`p1-card-${charId}`)?.classList.add("chosen");}
+  else{p2Selected=charId;document.querySelectorAll('[id^="p2-card-"]').forEach(e=>e.classList.remove("chosen"));document.getElementById(`p2-card-${charId}`)?.classList.add("chosen");}
+  if(p1Selected&&p2Selected)document.getElementById("btnStartBattle").style.display="inline-block";
+};
+
+window.startBattle=()=>{
+  if(!p1Selected||!p2Selected)return;
+  document.getElementById("charSelectScreen").style.display="none";
+  applyMap();
+  const c1=characters[p1Selected], c2=characters[p2Selected];
+  battleState={
+    p1:{...c1,id:p1Selected,currentHp:c1.hp,maxHp:c1.hp,statuses:[],alive:true},
+    p2:{...c2,id:p2Selected,currentHp:c2.hp,maxHp:c2.hp,statuses:[],alive:true}
+  };
+  battleActive=true; cooldowns={}; poisonIntervals={};
+  document.getElementById("resultOverlay").style.display="none";
+  document.getElementById("battleLog").innerHTML="";
+  document.getElementById("sprite1").innerHTML=buildSprite(c1,"p1");
+  document.getElementById("sprite2").innerHTML=buildSprite(c2,"p2");
+  document.getElementById("f1Tag").textContent=`${c1.emoji} ${c1.name}`; document.getElementById("f1Tag").style.color=c1.color||"#818cf8";
+  document.getElementById("f2Tag").textContent=`${c2.emoji} ${c2.name}`; document.getElementById("f2Tag").style.color=c2.color||"#f87171";
+  document.getElementById("p1Name").textContent=`${c1.emoji} ${c1.name}`;
+  document.getElementById("p2Name").textContent=`${c2.emoji} ${c2.name}`;
+  document.getElementById("fighter1").className="fighter anim-idle";
+  document.getElementById("fighter2").className="fighter anim-idle";
+  updateHpUI("p1");updateHpUI("p2");renderSkills("p1");renderSkills("p2");
+  addLog(`⚔️ ${c1.name} VS ${c2.name} — Chiến đấu bắt đầu!`,"system");
+};
+
+function updateHpUI(player){
+  const s=battleState[player];
+  const pct=Math.max(0,(s.currentHp/s.maxHp)*100);
+  const bar=document.getElementById(`${player}HpBar`);
+  bar.style.width=pct+"%";
+  bar.className=`hp-bar-fill ${pct<=25?"low":pct<=50?"mid":""}`;
+  document.getElementById(`${player}HpText`).textContent=`${Math.max(0,Math.round(s.currentHp))} / ${s.maxHp}`;
+  document.getElementById(`${player}Status`).innerHTML=s.statuses.map(st=>st==="poison"?"☠️":st==="stun"?"💫":st==="buff"?"⬆️":"").join("");
+}
+
+function renderSkills(player){
+  const s=battleState[player];
+  document.getElementById(`${player}SkillTitle`).textContent=`${s.emoji} ${s.name}`;
+  document.getElementById(`${player}Skills`).innerHTML=(s.skills||[]).map((sk,i)=>{
+    const cdKey=`${player}-${i}`, onCd=(cooldowns[cdKey]||0)>0;
+    return `<button class="skill-btn${onCd?' cooldown':''}" id="sbtn-${player}-${i}" onclick="useSkill('${player}','${i}')" ${onCd?'disabled':''}>
+      ${sk.emoji} ${sk.name}${onCd?' ('+cooldowns[cdKey]+'s)':''}
+    </button>`;
+  }).join("");
+}
+
+window.useSkill=async(attacker,skillIdx)=>{
+  if(!battleActive)return;
+  const defender=attacker==="p1"?"p2":"p1";
+  const s=battleState[attacker], d=battleState[defender];
+  const skill=s.skills[skillIdx]; const cdKey=`${attacker}-${skillIdx}`;
+  if((cooldowns[cdKey]||0)>0||s.statuses.includes("stun")){
+    if(s.statuses.includes("stun"))addLog(`💫 ${s.name} đang bị choáng!`,attacker);
+    return;
+  }
+  const fEl=document.getElementById(`fighter${attacker==="p1"?"1":"2"}`);
+  fEl.className="fighter anim-attack";
+  setTimeout(()=>fEl.className="fighter anim-idle",500);
+  if(skill.cd>0){cooldowns[cdKey]=skill.cd;startCooldown(attacker,parseInt(skillIdx));}
+
+  if(skill.type==="dmg"){await dealDamage(attacker,defender,skill.power,skill);}
+  else if(skill.type==="multi"){
+    addLog(`${skill.emoji} ${s.name} tung chuỗi 3 đòn!`,attacker);
+    for(let i=0;i<3;i++){await delay(i*300);await dealDamage(attacker,defender,skill.power,skill,false);}
+  }
+  else if(skill.type==="poison"){applyPoison(attacker,defender,skill);}
+  else if(skill.type==="heal"){
+    const healed=Math.min(skill.power,s.maxHp-s.currentHp);
+    s.currentHp+=healed; updateHpUI(attacker);
+    addLog(`${skill.emoji} ${s.name} hồi ${healed} HP!`,attacker);
+    showFloatText(`fighter${attacker==="p1"?"1":"2"}`,`+${healed}💚`,"#22c55e");
+  }
+  else if(skill.type==="stun"){
+    d.statuses.push("stun"); updateHpUI(defender);
+    addLog(`💫 ${s.name} làm choáng ${d.name} 3 giây!`,attacker);
+    setTimeout(()=>{d.statuses=d.statuses.filter(x=>x!=="stun");updateHpUI(defender);},3000);
+  }
+  else if(skill.type==="buff"){
+    s.statuses.push("buff"); s._buffBonus=(s._buffBonus||0)+skill.power;
+    addLog(`⬆️ ${s.name} tăng sức mạnh +${skill.power}!`,attacker); updateHpUI(attacker);
+    setTimeout(()=>{s.statuses=s.statuses.filter(x=>x!=="buff");s._buffBonus=Math.max(0,(s._buffBonus||0)-skill.power);updateHpUI(attacker);},8000);
+  }
+  renderSkills("p1");renderSkills("p2");
+};
+
+async function dealDamage(attacker,defender,basePower,skill,showLog=true){
+  const s=battleState[attacker],d=battleState[defender];
+  const dmg=basePower+(s._buffBonus||0)+Math.floor(Math.random()*5);
+  d.currentHp-=dmg;
+  if(showLog)addLog(`${skill.emoji} ${s.name} → ${d.name}: ${dmg} sát thương!`,attacker);
+  const fEl=document.getElementById(`fighter${defender==="p1"?"1":"2"}`);
+  fEl.className="fighter anim-hurt";
+  setTimeout(()=>fEl.className=d.currentHp<=0?"fighter anim-die":"fighter anim-idle",300);
+  showFloatText(`fighter${defender==="p1"?"1":"2"}`,`-${dmg}`,"#ef4444");
+  updateHpUI(defender);
+  if(d.currentHp<=0){d.currentHp=0;d.alive=false;await delay(400);endBattle(attacker);}
+}
+
+function applyPoison(attacker,defender,skill){
+  const s=battleState[attacker],d=battleState[defender];
+  if(d.statuses.includes("poison")){addLog(`☠️ ${d.name} đã bị nhiễm độc rồi!`,attacker);return;}
+  d.statuses.push("poison"); updateHpUI(defender);
+  addLog(`☠️ ${s.name} đầu độc ${d.name}! (${skill.power} dmg/2s)`, "poison");
+  const fEl=document.getElementById(`fighter${defender==="p1"?"1":"2"}`);
+  fEl.classList.add("anim-poisoned");
+  const key=`${defender}-poison`;
+  poisonIntervals[key]=setInterval(()=>{
+    if(!battleActive||!battleState[defender].alive){clearInterval(poisonIntervals[key]);return;}
+    const dmg=skill.power+Math.floor(Math.random()*3);
+    battleState[defender].currentHp-=dmg;
+    addLog(`☠️ Độc: ${dmg} sát thương lên ${d.name}!`,"poison");
+    showFloatText(`fighter${defender==="p1"?"1":"2"}`,`-${dmg}☠️`,"#a3e635");
+    updateHpUI(defender);
+    if(battleState[defender].currentHp<=0){battleState[defender].currentHp=0;battleState[defender].alive=false;clearInterval(poisonIntervals[key]);endBattle(attacker);}
+  },2000);
+  setTimeout(()=>{
+    clearInterval(poisonIntervals[key]);
+    battleState[defender].statuses=battleState[defender].statuses.filter(x=>x!=="poison");
+    fEl.classList.remove("anim-poisoned");
+    if(battleActive)addLog(`✅ ${d.name} hết nhiễm độc!`,"system");
+    updateHpUI(defender);
+  },10000);
+}
+
+function startCooldown(player,idx){
+  const cdKey=`${player}-${idx}`;
+  const timer=setInterval(()=>{
+    if((cooldowns[cdKey]||0)>0){
+      cooldowns[cdKey]--;
+      const btn=document.getElementById(`sbtn-${player}-${idx}`);
+      const skill=battleState[player]?.skills[idx];
+      if(btn&&skill){
+        if(cooldowns[cdKey]>0){btn.textContent=`${skill.emoji} ${skill.name} (${cooldowns[cdKey]}s)`;btn.disabled=true;btn.className="skill-btn cooldown";}
+        else{btn.textContent=`${skill.emoji} ${skill.name}`;btn.disabled=false;btn.className="skill-btn";clearInterval(timer);}
+      } else clearInterval(timer);
+    } else clearInterval(timer);
+  },1000);
+}
+
+function endBattle(winner){
+  battleActive=false;
+  Object.values(poisonIntervals).forEach(clearInterval);
+  const w=battleState[winner];
+  const ov=document.getElementById("resultOverlay");
+  ov.style.display="flex";
+  document.getElementById("resultTitle").textContent=`${w.emoji} ${w.name} Chiến Thắng!`;
+  document.getElementById("resultSub").textContent=`Còn lại ${Math.round(w.currentHp)} HP`;
+  addLog(`🏆 ${w.name} CHIẾN THẮNG!`,"system");
+}
+
+window.resetBattle=()=>{
+  battleActive=false; Object.values(poisonIntervals).forEach(clearInterval); cooldowns={};
+  document.getElementById("resultOverlay").style.display="none";
+  document.getElementById("battleLog").innerHTML='<div class="log-entry system">⚔️ Nhấn "Chọn Nhân Vật" để bắt đầu!</div>';
+  ["p1Skills","p2Skills","sprite1","sprite2"].forEach(id=>document.getElementById(id).innerHTML="");
+  document.getElementById("f1Tag").textContent="⚔️ P1"; document.getElementById("f2Tag").textContent="🛡️ P2";
+  document.getElementById("p1HpBar").style.width="100%"; document.getElementById("p2HpBar").style.width="100%";
+  document.getElementById("p1HpText").textContent="-- / --"; document.getElementById("p2HpText").textContent="-- / --";
+  document.getElementById("fighter1").className="fighter anim-idle"; document.getElementById("fighter2").className="fighter anim-idle";
+};
+
+function showFloatText(fighterId,text,color){
+  const arena=document.getElementById("arena"), el=document.createElement("div");
+  el.className="dmg-float"; el.style.color=color; el.textContent=text;
+  const f=document.getElementById(fighterId), fr=f.getBoundingClientRect(), ar=arena.getBoundingClientRect();
+  el.style.left=(fr.left-ar.left+10)+"px"; el.style.top=(fr.top-ar.top+10)+"px";
+  arena.appendChild(el); setTimeout(()=>el.remove(),1100);
+}
+function addLog(msg,type="system"){
+  const log=document.getElementById("battleLog");
+  const div=document.createElement("div"); div.className=`log-entry ${type}`; div.textContent=msg;
+  log.appendChild(div); log.scrollTop=log.scrollHeight;
+}
+function delay(ms){return new Promise(r=>setTimeout(r,ms));}
+function showToast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3000);}
+
+window.createCharacter=async()=>{
+  if(!isAdmin)return showToast("❌ Chỉ admin mới được tạo nhân vật!");
+  const name=document.getElementById("charName").value.trim();
+  if(!name)return showToast("⚠️ Nhập tên nhân vật!");
+  const color=document.querySelector(".color-swatch.selected")?.dataset.color||"#6366f1";
+  const id=name.toLowerCase().replace(/\s+/g,"_")+"_"+Date.now();
+  const char={name,emoji:document.getElementById("charEmoji").value.trim()||"👤",color,hp:parseInt(document.getElementById("charHp").value)||100,speed:parseInt(document.getElementById("charSpeed").value)||5,anim:document.getElementById("charAnim").value,desc:document.getElementById("charDesc").value.trim(),skills:[]};
+  await set(ref(db,`characters/${id}`),char);
+  characters[id]=char; renderCharList();renderAdminCharList();updateSkillCharSelect();
+  showToast(`✅ Đã tạo nhân vật ${char.emoji} ${name}!`);
+  document.getElementById("charName").value="";
+};
+
+window.deleteChar=async(id)=>{
+  if(!isAdmin)return;
+  await remove(ref(db,`characters/${id}`));
+  delete characters[id]; renderCharList();renderAdminCharList();updateSkillCharSelect();
+  showToast("🗑️ Đã xóa nhân vật!");
+};
+
+window.loadCharSkills=()=>{
+  const id=document.getElementById("skillCharSelect").value;
+  const el=document.getElementById("skillEditorList"); if(!id||!characters[id]){el.innerHTML="";return;}
+  const skills=characters[id].skills||[];
+  el.innerHTML=skills.length?skills.map((s,i)=>`<div class="skill-editor-item"><span>${s.emoji}</span><span style="flex:1">${s.name}</span><span style="color:#64748b;font-size:10px">${s.type}·${s.power}·${s.cd}s</span><button class="btn-danger" onclick="removeSkill('${id}',${i})">✕</button></div>`).join(""):`<div style="color:#64748b;font-size:12px">Chưa có chiêu nào</div>`;
+};
+
+window.addSkill=async()=>{
+  if(!isAdmin)return showToast("❌ Chỉ admin!");
+  const charId=document.getElementById("skillCharSelect").value;
+  if(!charId)return showToast("⚠️ Chọn nhân vật trước!");
+  const skill={name:document.getElementById("skillName").value.trim()||"Đòn Tấn Công",emoji:document.getElementById("skillEmoji").value.trim()||"💥",type:document.getElementById("skillType").value,power:parseInt(document.getElementById("skillPower").value)||20,cd:parseInt(document.getElementById("skillCd").value)||3};
+  if(!characters[charId].skills)characters[charId].skills=[];
+  characters[charId].skills.push(skill);
+  await set(ref(db,`characters/${charId}/skills`),characters[charId].skills);
+  loadCharSkills(); showToast(`✅ Thêm chiêu ${skill.emoji} ${skill.name}!`);
+};
+
+window.removeSkill=async(charId,idx)=>{
+  if(!isAdmin)return;
+  characters[charId].skills.splice(idx,1);
+  await set(ref(db,`characters/${charId}/skills`),characters[charId].skills);
+  loadCharSkills(); showToast("🗑️ Đã xóa chiêu!");
+};
+
+window.saveMapSetting=async()=>{
+  await set(ref(db,"settings/map"),selectedMap); applyMap();
+  showToast(`🗺️ Đã lưu map ${MAPS.find(m=>m.id===selectedMap)?.name}!`);
+};
+
+onValue(ref(db,"characters"),(snap)=>{
+  if(snap.exists()){characters=snap.val();renderCharList();renderAdminCharList();updateSkillCharSelect();}
+});
+</script>
+</body>
+</html>
